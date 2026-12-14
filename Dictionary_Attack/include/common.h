@@ -5,8 +5,9 @@
 #include <cstddef>
 #include <vector>
 using U = std::uint64_t;
+inline constexpr U NO_MATCH = ~U{0};          // sentinel: khong tim thay khop
 struct Range { std::size_t begin, end; };
-struct Result { U checksum=0, count=0, n=0; bool stopped=false; int actual=1; double io=0, init=0, compute=0, final=0, total=0; };
+struct Result { U checksum=0, count=0, n=0; bool stopped=false; int actual=1; double io=0, init=0, compute=0, final=0, total=0; U match=NO_MATCH; };
 struct WorkResult { U sum=0, count=0; int actual=1; };
 
 // timing
@@ -22,6 +23,12 @@ struct Config {
     std::string schedule = "static", output = "results.csv", input;
     bool direct = false;
     int stop_ms = 0;
+    U target = 0;              // gia tri "hash muc tieu" can tim (che do match)
+    bool has_target = false;   // bat che do dung-khi-tim-thay
+    // Dung som theo deadline (stop_ms) HOAC theo tim thay khop (has_target):
+    // ca hai deu khien seq/par xu ly luong cong viec khac nhau, nen bo qua
+    // kiem tra bang nhau ve checksum/count.
+    bool early() const { return stop_ms > 0 || has_target; }
 };
 U number(const std::string& s);
 Config parse(int argc, char** argv);
@@ -32,10 +39,15 @@ class EarlyStop {
     bool limited_;
     Clock::time_point deadline_;
     std::atomic<bool> stop_{false};
+    std::atomic<U> match_{NO_MATCH};
 public:
     EarlyStop(int ms, Clock::time_point start);
-    bool should_stop();
+    // Kiem tra co dung chung (re) moi vong; chi goi Clock::now() mot lan
+    // moi 1024 phan tu (lay mau theo chi so iter) de giam overhead dong bo.
+    bool should_stop(U iter);
+    void found(U index);            // ghi nhan khop + phat tin hieu dung
     bool signaled() const;
+    U match_index() const;          // NO_MATCH neu khong co khop nao
 };
 
 // computation
@@ -51,7 +63,7 @@ std::vector<U> dataset(const Config& c);
 void configure(const Config& c);
 
 // sequential
-WorkResult sequential(const std::vector<U>& d, int rounds, EarlyStop& stop);
+WorkResult sequential(const std::vector<U>& d, int rounds, EarlyStop& stop, U target, bool has_target);
 
 // parallel
 WorkResult parallel(const Config& c, const std::vector<U>& d, const std::vector<Range>& b, EarlyStop& stop);

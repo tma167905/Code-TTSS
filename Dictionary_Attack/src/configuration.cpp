@@ -15,7 +15,7 @@ Config parse(int argc, char** argv) {
         if (a=="--help") {
             std::cout << "parallel_lab [--n N] [--rounds R] [--threads P] [--group K]\n"
                       << " [--schedule static|dynamic|guided] [--sched-chunk Q] [--direct]\n"
-                      << " [--stop-ms MS] [--repeats R] [--input numeric.txt] [--output file.csv]\n"; std::exit(0);
+                      << " [--stop-ms MS] [--target V] [--repeats R] [--input numeric.txt] [--output file.csv]\n"; std::exit(0);
         }
         if (a=="--direct") { c.direct=true; continue; }
         if (++i>=argc) throw std::runtime_error("Missing value for " + a);
@@ -23,6 +23,7 @@ Config parse(int argc, char** argv) {
         if (a=="--n") c.n=number(v);
         else if (a=="--group") c.group=number(v);
         else if (a=="--stop-ms") c.stop_ms=positive_int(v);
+        else if (a=="--target") { c.target=number(v); c.has_target=true; }
         else if (a=="--rounds") c.rounds=positive_int(v);
         else if (a=="--threads") c.threads=positive_int(v);
         else if (a=="--repeats") c.repeats=positive_int(v);

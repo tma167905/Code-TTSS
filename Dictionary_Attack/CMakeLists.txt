@@ -3,6 +3,13 @@ project(ParallelLab LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
+
+# Mac dinh build o che do Release khi nguoi dung khong chi dinh,
+# de benchmark khong vo tinh chay o -O0.
+if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+  set(CMAKE_BUILD_TYPE Release CACHE STRING "Build type" FORCE)
+endif()
+
 find_package(OpenMP REQUIRED)
 add_executable(parallel_lab
   src/benchmark.cpp
@@ -12,14 +19,16 @@ add_executable(parallel_lab
   src/dataset.cpp
   src/early_stop.cpp
   src/main.cpp
-  src/parallel.cpp
+  src/da_omp.cpp
   src/scheduling.cpp
-  src/sequential.cpp
+  src/da_seq.cpp
 )
 target_include_directories(parallel_lab PRIVATE include)
 target_link_libraries(parallel_lab PRIVATE OpenMP::OpenMP_CXX)
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
   target_compile_options(parallel_lab PRIVATE -Wall -Wextra -Wpedantic)
+  # Toi uu hoa cho ban Release (ap dung cho ca seq va par de so sanh cong bang).
+  target_compile_options(parallel_lab PRIVATE $<$<CONFIG:Release>:-O3 -march=native>)
 endif()
 enable_testing()
 add_test(NAME grouped COMMAND parallel_lab --n 101 --group 16 --threads 2 --rounds 5 --repeats 2 --output grouped.csv)
